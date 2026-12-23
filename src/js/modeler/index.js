@@ -19,7 +19,7 @@ import customTranslate from '../custom-modeler/customTranslate'
 import GDrivestorage from '../fs/gDrivestorage.js'
 import Nfsstorage from '../fs/Nfsstorage'
 import Menus from '../menus.js'
-import * as cheerio from 'cheerio'
+import { setSvgContent, getSvgContent } from './svgContent'
 import Canvg from 'canvg';
 import jszip from 'jszip';
 import ZipAsPng from '../fs/ZipAsPng';
@@ -132,11 +132,9 @@ async function saveSVG() {
   const {svg} = await currentFile.bpmnModeler.saveSVG();
   const {xml} = await currentFile.bpmnModeler.saveXML({ format: true });
 
-  const $ = cheerio.load(svg, {xmlMode: true});
   const contentData = Buffer.from(xml);
   const base64 = contentData.toString('base64');
-  $('svg').attr('content', base64);
-  return $.xml();
+  return setSvgContent(svg, base64);
 }
 async function saveXML() {
   const {xml} = await currentFile.bpmnModeler.saveXML({ format: true });
@@ -313,9 +311,8 @@ async function exportDiagram() {
 
 async function importXML(contents) {
   //svgの場合はsvgタグのcontentからデータを取り出す 
-  const $ = cheerio.load(contents, {xmlMode: true});
-  if($('svg[content]').length > 0){
-      const contentData = $('svg').attr('content')
+  const contentData = getSvgContent(contents);
+  if(contentData !== null){
       const base64 = Buffer.from(contentData, 'base64');
       const xml = base64.toString();
       await currentFile.bpmnModeler.importXML(xml || initialDiagram);
